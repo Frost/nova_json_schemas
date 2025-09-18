@@ -29,6 +29,20 @@ load_local_schemas() ->
     end,
     ok.
 
+-spec init() -> map().
+init() ->
+    {ok, MainApp} = nova:get_main_app(),
+    PrivDir = code:priv_dir(MainApp),
+    SchemasDir = filename:join([PrivDir, "schemas"]),
+    case filelib:is_dir(SchemasDir) of
+        true ->
+            jesse:add_path(SchemasDir);
+        false ->
+            ?LOG_WARNING("Schemas directory not found: ~s", [SchemasDir])
+    end,
+
+    #{}.
+
 %%--------------------------------------------------------------------
 %% @doc
 %% Pre-request callback
@@ -108,16 +122,16 @@ plugin_info() ->
 
 validate_json(SchemaLocation, Json, JesseOpts) ->
     case jesse:validate(SchemaLocation, Json, JesseOpts) of
-        {error, {database_error, _, schema_not_found}} ->
-            %% Load the schema
-            {ok, MainApp} = nova:get_main_app(),
-            PrivDir = code:priv_dir(MainApp),
-            SchemaLocation0 = filename:join([PrivDir, SchemaLocation]),
-            {ok, Filecontent} = file:read_file(SchemaLocation0),
-            JsonLib = nova:get_env(json_lib, thoas),
-            {ok, Schema} = erlang:apply(JsonLib, decode, [Filecontent]),
-            jesse:add_schema(SchemaLocation, Schema),
-            validate_json(SchemaLocation, Json, JesseOpts);
+        %% {error, {database_error, _, schema_not_found}} ->
+        %%     %% Load the schema
+        %%     {ok, MainApp} = nova:get_main_app(),
+        %%     PrivDir = code:priv_dir(MainApp),
+        %%     SchemaLocation0 = filename:join([PrivDir, SchemaLocation]),
+        %%     {ok, Filecontent} = file:read_file(SchemaLocation0),
+        %%     JsonLib = nova:get_env(json_lib, thoas),
+        %%     {ok, Schema} = erlang:apply(JsonLib, decode, [Filecontent]),
+        %%     jesse:add_schema(SchemaLocation, Schema),
+        %%     validate_json(SchemaLocation, Json, JesseOpts);
         {error, ValidationError} ->
             {error, ValidationError};
         {ok, _} ->
